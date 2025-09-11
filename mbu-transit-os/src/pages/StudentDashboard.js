@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import BookingCard from '../components/BookingCard';
 import RideStatus from '../components/RideStatus';
 import MapView from '../components/MapView';
 import SOSButton from '../components/SOSButton';
+import DriverCard from '../components/DriverCard';
 import socketManager from '../utils/socket';
 
 const StudentDashboard = () => {
@@ -91,7 +91,7 @@ const StudentDashboard = () => {
   };
 
   const [ride, setRide] = useState(null);
-  const [bookings, setBookings] = useState([]);
+  const [acceptedDriver, setAcceptedDriver] = useState(null);
 
   const [selectedPickup, setSelectedPickup] = useState('bus_stand');
   const [selectedDrop, setSelectedDrop] = useState('mbu_campus');
@@ -119,15 +119,66 @@ const StudentDashboard = () => {
     setEstimatedFare(fare);
   }, [selectedPickup, selectedDrop]);
 
+  // Fetch ride details from API
+  const fetchRideDetails = async (rideId) => {
+    try {
+      const response = await fetch(`http://localhost:3001/api/rides/${rideId}`);
+      const data = await response.json();
+      if (data.success) {
+        return data.ride;
+      }
+    } catch (error) {
+      console.error('Error fetching ride details:', error);
+    }
+    return null;
+  };
+
   useEffect(() => {
     const socket = socketManager.connect();
-    const onStatus = (payload) => {
+    const onStatus = async (payload) => {
       // payload: { rideId, status, ... }
       setRide((prev) => {
         if (!prev) return prev;
         if (payload.rideId && payload.rideId !== prev.id) return prev;
         return { ...prev, status: payload.status };
       });
+      
+      // When driver accepts, fetch full ride details with driver info
+      if (payload.status === 'accepted') {
+        console.log('Driver accepted ride, fetching details for rideId:', payload.rideId);
+        const rideDetails = await fetchRideDetails(payload.rideId);
+        console.log('Fetched ride details:', rideDetails);
+        
+        if (rideDetails) {
+          // Set accepted driver details for driver card
+          const driverInfo = {
+            driverId: rideDetails.driverId || payload.driverId,
+            driverName: rideDetails.driverName || payload.driverName || 'Driver Name Not Available',
+            driverPhone: rideDetails.driverPhone || payload.driverPhone || 'Phone Not Available',
+            driverLocation: rideDetails.driverLocation || payload.driverLocation,
+            vehicleNumber: rideDetails.vehicleNumber || payload.vehicleNumber || 'Vehicle Not Available',
+            licenseNumber: rideDetails.licenseNumber || payload.licenseNumber,
+            acceptedAt: rideDetails.acceptedAt || new Date().toISOString(),
+            estimatedArrival: Math.floor(Math.random() * 10) + 5 // Random ETA between 5-15 minutes
+          };
+          
+          console.log('Setting driver info:', driverInfo);
+          setAcceptedDriver(driverInfo);
+        } else {
+          console.log('No ride details found, using payload data');
+          // Fallback to payload data if API call fails
+          setAcceptedDriver({
+            driverId: payload.driverId || 'Unknown',
+            driverName: payload.driverName || 'Driver Name Not Available',
+            driverPhone: payload.driverPhone || 'Phone Not Available',
+            driverLocation: payload.driverLocation,
+            vehicleNumber: payload.vehicleNumber || 'Vehicle Not Available',
+            licenseNumber: payload.licenseNumber,
+            acceptedAt: new Date().toISOString(),
+            estimatedArrival: Math.floor(Math.random() * 10) + 5
+          });
+        }
+      }
     };
     socketManager.subscribeToRideStatusChange(onStatus);
     return () => {
@@ -151,7 +202,7 @@ const StudentDashboard = () => {
 
   const isSameLocation = selectedPickup === selectedDrop;
 
-  const handleCreateRide = () => {
+  const handleCreateRide = async () => {
     if (isSameLocation || !selectedDate || !selectedTime) return;
     
     const p = getPointByKey('pickup', selectedPickup);
@@ -169,30 +220,94 @@ const StudentDashboard = () => {
       time: selectedTime,
       fare: fare,
       femaleSecurity: femaleSecurity,
-      requestedAt: new Date().toISOString()
+      requestedAt: new Date().toISOString(),
+      driverId: null,
+      driverName: null,
+      driverPhone: null,
+      driverLocation: null
     };
     
-    setRide(newRide);
-    // Emit ride request to drivers
-    socketManager.emitRideRequest(newRide);
+    try {
+      // Save ride to backend
+      const response = await fetch('http://localhost:3001/api/rides/book', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(newRide)
+      });
+      
+      if (response.ok) {
+        
+        setRide(newRide);
+        // Emit ride request to drivers
+        socketManager.emitRideRequest(newRide);
+      } else {
+        alert('Failed to create ride. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error creating ride:', error);
+      alert('Failed to create ride. Please try again.');
+    }
   };
 
-  const handleAccept = (id) => {
-    setBookings(prev => prev.map(booking => 
-      booking.id === id ? { ...booking, status: 'accepted' } : booking
-    ));
+
+  // Driver card action handlers
+  const handleCallDriver = (phoneNumber) => {
+    window.open(`tel:${phoneNumber}`, '_self');
   };
 
-  const handleReject = (id) => {
-    setBookings(prev => prev.map(booking => 
-      booking.id === id ? { ...booking, status: 'rejected' } : booking
-    ));
+  const handleTrackDriver = (driverId) => {
+    alert(`Tracking driver ${driverId} - Feature coming soon!`);
   };
 
-  const handleCancel = (id) => {
-    setBookings(prev => prev.map(booking => 
-      booking.id === id ? { ...booking, status: 'cancelled' } : booking
-    ));
+  // Test function to simulate driver acceptance
+  const testDriverAcceptance = async () => {
+    if (!ride) {
+      alert('Please create a ride first');
+      return;
+    }
+    
+    try {
+      const response = await fetch(`http://localhost:3001/api/rides/${ride.id}/test-accept`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      });
+      
+      const data = await response.json();
+      if (data.success) {
+        // Simulate the socket event
+        const payload = {
+          rideId: ride.id,
+          status: 'accepted',
+          driverId: data.ride.driverId,
+          driverName: data.ride.driverName,
+          driverPhone: data.ride.driverPhone,
+          vehicleNumber: data.ride.vehicleNumber,
+          licenseNumber: data.ride.licenseNumber,
+          driverLocation: data.ride.driverLocation
+        };
+        
+        // Trigger the same logic as socket event
+        setAcceptedDriver({
+          driverId: data.ride.driverId,
+          driverName: data.ride.driverName,
+          driverPhone: data.ride.driverPhone,
+          driverLocation: data.ride.driverLocation,
+          vehicleNumber: data.ride.vehicleNumber,
+          licenseNumber: data.ride.licenseNumber,
+          acceptedAt: data.ride.acceptedAt,
+          estimatedArrival: Math.floor(Math.random() * 10) + 5
+        });
+        
+        alert(`Driver ${data.ride.driverName} accepted your ride!`);
+      }
+    } catch (error) {
+      console.error('Error testing driver acceptance:', error);
+      alert('Failed to test driver acceptance');
+    }
   };
 
   return React.createElement('div', {
@@ -276,7 +391,43 @@ const StudentDashboard = () => {
         key: 'sidebar',
         className: 'col-span-1 space-y-6'
       }, [
-        React.createElement('div', {
+        // Show driver card at the top when driver is accepted
+        acceptedDriver && React.createElement('div', {
+          key: 'driver-section',
+          className: 'space-y-4'
+        }, [
+          React.createElement(DriverCard, {
+            key: 'driver-card',
+            driver: acceptedDriver,
+            onCall: handleCallDriver,
+            onTrack: handleTrackDriver
+          }),
+          React.createElement('div', {
+            key: 'cancel-ride-section',
+            className: 'bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl p-6 border border-white/20'
+          }, [
+            React.createElement('button', {
+              key: 'cancel-ride-btn',
+              onClick: () => {
+                if (confirm('Are you sure you want to cancel this ride?')) {
+                  setAcceptedDriver(null);
+                  setRide(null);
+                  alert('Ride cancelled successfully');
+                }
+              },
+              className: 'w-full bg-red-500 text-white py-3 rounded-xl font-semibold hover:bg-red-600 transition-all duration-300 transform hover:scale-102 hover:shadow-lg active:scale-98'
+            }, [
+              React.createElement('span', {
+                key: 'cancel-icon',
+                className: 'mr-2'
+              }, '🚫'),
+              'Cancel Ride'
+            ])
+          ])
+        ]),
+        
+        // Hide booking form when driver is accepted
+        !acceptedDriver && React.createElement('div', {
           key: 'booking-section',
           className: 'bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl p-6 space-y-6 border border-white/20 hover:shadow-2xl transition-all duration-300'
         }, [
@@ -418,19 +569,20 @@ const StudentDashboard = () => {
               className: 'mr-2 text-xl'
             }, '🚀'),
             'Request Driver'
+          ]),
+          React.createElement('button', {
+            key: 'test-driver-btn',
+            onClick: testDriverAcceptance,
+            className: 'w-full bg-purple-500 text-white py-3 rounded-xl font-semibold hover:bg-purple-600 transition-all duration-300 transform hover:scale-102 hover:shadow-lg active:scale-98 mt-3'
+          }, [
+            React.createElement('span', {
+              key: 'test-icon',
+              className: 'mr-2 text-xl'
+            }, '🧪'),
+            'Test Driver Acceptance'
           ])
         ]),
-        React.createElement('div', {
-          key: 'bookings-list'
-        }, bookings.map(booking => 
-          React.createElement(BookingCard, {
-            key: booking.id,
-            booking: booking,
-            onAccept: handleAccept,
-            onReject: handleReject,
-            onCancel: handleCancel
-          })
-        )),
+        
         React.createElement(RideStatus, {
           key: 'ride-status',
           ride: ride

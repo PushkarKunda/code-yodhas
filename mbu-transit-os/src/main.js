@@ -4,6 +4,7 @@ import App from './App.js';
 import './styles/animations.css';
 import './styles/components.css';
 import './styles/booking-card.css';
+import './styles/driver-card.css';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(React.createElement(React.StrictMode, null, [
