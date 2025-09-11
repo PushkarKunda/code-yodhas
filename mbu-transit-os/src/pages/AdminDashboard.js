@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import DriverRequest from '../components/DriverRequest';
+import SOSMonitoring from '../components/SOSMonitoring';
 
 const AdminDashboard = () => {
+  const [activeTab, setActiveTab] = useState('overview');
   const [driverRequests, setDriverRequests] = useState([
     {
       id: 1,
@@ -57,13 +59,50 @@ const AdminDashboard = () => {
       }, 'Manage the transit system')
     ]),
     React.createElement('div', {
+      key: 'tabs',
+      className: 'bg-white shadow-sm border-b'
+    }, [
+      React.createElement('div', {
+        key: 'tab-buttons',
+        className: 'flex space-x-1 p-4'
+      }, [
+        React.createElement('button', {
+          key: 'overview-tab',
+          onClick: () => setActiveTab('overview'),
+          className: `px-4 py-2 rounded-lg font-semibold transition-colors ${
+            activeTab === 'overview' 
+              ? 'bg-blue-500 text-white' 
+              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+          }`
+        }, 'Overview'),
+        React.createElement('button', {
+          key: 'sos-tab',
+          onClick: () => setActiveTab('sos'),
+          className: `px-4 py-2 rounded-lg font-semibold transition-colors ${
+            activeTab === 'sos' 
+              ? 'bg-red-500 text-white' 
+              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+          }`
+        }, [
+          React.createElement('span', {
+            key: 'sos-icon',
+            className: 'mr-2'
+          }, '🚨'),
+          'SOS Monitoring'
+        ])
+      ])
+    ]),
+    React.createElement('div', {
       key: 'content',
       className: 'p-6'
     }, [
-      React.createElement('div', {
-        key: 'stats',
-        className: 'grid grid-cols-1 md:grid-cols-4 gap-4 mb-6'
+      activeTab === 'overview' ? React.createElement('div', {
+        key: 'overview-content'
       }, [
+        React.createElement('div', {
+          key: 'stats',
+          className: 'grid grid-cols-1 md:grid-cols-4 gap-4 mb-6'
+        }, [
         React.createElement('div', {
           key: 'total-drivers',
           className: 'bg-white p-4 rounded-lg shadow-md'
@@ -136,6 +175,9 @@ const AdminDashboard = () => {
           })
         ))
       ])
+    ]) : React.createElement(SOSMonitoring, {
+      key: 'sos-monitoring'
+    })
     ])
   ]);
 };

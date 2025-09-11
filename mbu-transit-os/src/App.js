@@ -5,6 +5,7 @@ import Login from './pages/Login';
 import StudentDashboard from './pages/StudentDashboard';
 import DriverDashboard from './pages/DriverDashboard';
 import AdminDashboard from './pages/AdminDashboard';
+import SOSPage from './pages/SOSPage';
 
 // Protected Route Component
 const ProtectedRoute = ({ children, requiredRole }) => {
@@ -62,6 +63,13 @@ function AppRoutes() {
       path: '/admin',
       element: React.createElement(ProtectedRoute, { requiredRole: 'admin' }, 
         React.createElement(AdminDashboard)
+      )
+    }),
+    React.createElement(Route, {
+      key: 'sos',
+      path: '/sos',
+      element: React.createElement(ProtectedRoute, { requiredRole: 'student' }, 
+        React.createElement(SOSPage)
       )
     })
   ]);

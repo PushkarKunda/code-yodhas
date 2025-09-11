@@ -6,6 +6,7 @@ import { Server as SocketIOServer } from 'socket.io';
 import authRoutes from './routes/auth.js';
 import ridesRoutes from './routes/rides.js';
 import adminRoutes from './routes/admin.js';
+import sosRoutes from './routes/sos.js';
 
 dotenv.config();
 
@@ -31,6 +32,7 @@ app.get('/health', (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/rides', ridesRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/sos', sosRoutes);
 
 // Socket.IO events
 io.on('connection', (socket) => {

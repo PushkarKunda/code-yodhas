@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import BookingCard from '../components/BookingCard';
 import RideStatus from '../components/RideStatus';
 import MapView from '../components/MapView';
+import SOSButton from '../components/SOSButton';
 import socketManager from '../utils/socket';
 
 const StudentDashboard = () => {
@@ -235,19 +236,35 @@ const StudentDashboard = () => {
             className: 'text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full inline-block'
           }, `ID: ${user?.studentId || 'N/A'}`)
         ]),
-        React.createElement('button', {
-          key: 'logout-btn',
-          onClick: () => {
-            logout();
-            navigate('/');
-          },
-          className: 'bg-gradient-to-r from-red-500 to-pink-500 text-white px-6 py-3 rounded-xl font-semibold hover:from-red-600 hover:to-pink-600 transition-all duration-300 transform hover:scale-102 hover:shadow-lg active:scale-98'
+        React.createElement('div', {
+          key: 'header-buttons',
+          className: 'flex space-x-3'
         }, [
-          React.createElement('span', {
-            key: 'logout-icon',
-            className: 'mr-2'
-          }, '🚪'),
-          'Logout'
+          React.createElement('button', {
+            key: 'sos-btn',
+            onClick: () => navigate('/sos'),
+            className: 'bg-gradient-to-r from-red-500 to-pink-500 text-white px-6 py-3 rounded-xl font-semibold hover:from-red-600 hover:to-pink-600 transition-all duration-300 transform hover:scale-102 hover:shadow-lg active:scale-98'
+          }, [
+            React.createElement('span', {
+              key: 'sos-icon',
+              className: 'mr-2'
+            }, '🚨'),
+            'SOS'
+          ]),
+          React.createElement('button', {
+            key: 'logout-btn',
+            onClick: () => {
+              logout();
+              navigate('/');
+            },
+            className: 'bg-gradient-to-r from-gray-500 to-gray-600 text-white px-6 py-3 rounded-xl font-semibold hover:from-gray-600 hover:to-gray-700 transition-all duration-300 transform hover:scale-102 hover:shadow-lg active:scale-98'
+          }, [
+            React.createElement('span', {
+              key: 'logout-icon',
+              className: 'mr-2'
+            }, '🚪'),
+            'Logout'
+          ])
         ])
       ])
     ]),
@@ -427,7 +444,10 @@ const StudentDashboard = () => {
           key: 'map-view',
           ride: ride
         })
-      ])
+      ]),
+      React.createElement(SOSButton, {
+        key: 'sos-button'
+      })
     ])
   ]);
 };

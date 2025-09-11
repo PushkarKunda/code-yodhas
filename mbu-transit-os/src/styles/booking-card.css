@@ -1,20 +1,38 @@
 /* Booking Card Styles */
 
 .booking-card {
-  background: rgba(255, 255, 255, 0.9);
+  background:
+    linear-gradient(135deg, rgba(37, 99, 235, 0.10), rgba(139, 92, 246, 0.08)) ,
+    rgba(255, 255, 255, 0.55);
   backdrop-filter: blur(10px);
   border-radius: 1rem;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.12);
   padding: 1.5rem;
   margin-bottom: 1.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   transition: all 0.3s ease;
   animation: fadeInUp 0.6s ease-out;
+  position: relative;
+  overflow: hidden;
 }
 
 .booking-card:hover {
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
-  transform: scale(1.02);
+  box-shadow: 0 22px 46px rgba(99, 102, 241, 0.25);
+  transform: translateY(-4px) scale(1.02);
+}
+
+/* Gradient border sheen */
+.booking-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.4), rgba(139, 92, 246, 0.4));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  pointer-events: none;
 }
 
 .booking-header {
@@ -48,6 +66,7 @@
   display: flex;
   align-items: center;
   animation: pulse 2s infinite;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
 }
 
 .status-pending {
@@ -177,7 +196,7 @@
 
 .fare-section {
   text-align: center;
-  background: #f0fdf4;
+  background: linear-gradient(135deg, #ecfeff, #f0fdf4);
   padding: 0.75rem;
   border-radius: 0.5rem;
   border: 1px solid #bbf7d0;
@@ -240,11 +259,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+  overflow: hidden;
 }
 
 .action-button:hover {
   transform: scale(1.02);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18);
 }
 
 .action-button:active {
@@ -277,6 +298,22 @@
 
 .button-icon {
   margin-right: 0.5rem;
+}
+
+/* Shimmer sweep on buttons */
+.action-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+  transition: left 0.5s ease;
+}
+
+.action-button:hover::before {
+  left: 100%;
 }
 
 /* Responsive Design */
